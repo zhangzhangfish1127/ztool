@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ztool</title>
+<meta name="description" content="ztool — 浏览器里的格式转换工具箱：图片、音频、视频、文档、压缩包、编码解码。文件不离开设备。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23141417'/%3E%3Cpath d='M17 41l15-17 15 17' stroke='%23ff4a22' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>
+(function(){try{
+  var m=localStorage.getItem('ztool-theme')||'auto';
+  var dark=m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme:dark)').matches);
+  document.documentElement.dataset.theme=dark?'dark':'light';
+}catch(e){}})();
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --card:#ffffff; --card2:#f7f6f4; --ink:#141417; --ink2:#3a3a42;
+  --muted:#71717a; --line:#e6e4df; --line2:#d2cfc8;
+  --accent:#ff4a22; --accent-soft:#ffeae3; --teal:#0c6b60; --teal-soft:#e0f0ec;
+  --ok:#0a7f5a; --err:#c02626;
+  --r:16px; --rs:11px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue",Inter,"Segoe UI",Roboto,"Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --sh:0 1px 2px rgba(20,18,14,.05),0 10px 26px -18px rgba(20,18,14,.35);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101012; --card:#191919; --card2:#212124; --ink:#f2f0eb; --ink2:#cac8c1;
+  --muted:#93919a; --line:#2c2c31; --line2:#3b3b42;
+  --accent:#ff5c33; --accent-soft:#3a2018; --teal:#43b4a3; --teal-soft:#16322e;
+  --ok:#31b184; --err:#ef6a6a;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 12px 30px -20px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding-bottom:calc(26px + env(safe-area-inset-bottom));
+  transition:background .2s,color .2s;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:var(--teal)}
+.app{max-width:980px;margin:0 auto;padding:0 14px}
+/* header */
+header.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid transparent;transition:border-color .2s}
+header.top.scrolled{border-bottom-color:var(--line)}
+.top-in{display:flex;align-items:center;gap:11px;padding:14px 2px 12px}
+.mark{width:34px;height:34px;flex:0 0 auto;color:var(--ink)}
+.brand h1{margin:0;font-size:18px;letter-spacing:-.2px;font-weight:780;font-family:var(--mono)}
+.brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+.tbtn{margin-left:auto;display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12.5px;font-weight:650;color:var(--ink2)}
+.tbtn svg{width:15px;height:15px}
+/* tabs */
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink2);font-size:13.5px;font-weight:650;transition:.18s}
+.tab svg{width:15px;height:15px;opacity:.75}
+.tab.active{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab.active svg{opacity:1}
+/* panel */
+.panel{display:none;animation:fade .2s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel-head{margin:2px 2px 11px}
+.panel-head h2{margin:0;font-size:20px;letter-spacing:-.3px;font-weight:760;display:flex;align-items:center;gap:8px}
+.panel-head h2 svg{width:19px;height:19px;color:var(--accent)}
+.panel-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:14px}
+/* 格式行 */
+.fmt-row{display:flex;align-items:flex-end;gap:10px;margin-bottom:13px}
+.fmt-row .field{flex:1;min-width:0}
+.fmt-row .arrow{color:var(--muted);font-size:16px;padding-bottom:11px;flex:0 0 auto}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span{font-size:11px;font-weight:750;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.field select,.field input[type=text],.field input[type=number]{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:var(--rs);background:var(--card2);appearance:none;-webkit-appearance:none;font-size:14px;font-weight:600}
+.field select{background-image:linear-gradient(45deg,transparent 49%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 51%);background-size:5px 5px,5px 5px;background-position:calc(100% - 16px) 47%,calc(100% - 11px) 47%;background-repeat:no-repeat;padding-right:30px}
+input[type=range]{width:100%;-webkit-appearance:none;height:24px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.22);margin-top:-9px}
+input[type=color]{width:100%;height:38px;padding:2px;border:1px solid var(--line);border-radius:var(--rs);background:var(--card2)}
+/* drop */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:126px;padding:18px 14px;border:1.5px dashed var(--line2);border-radius:13px;background:var(--card2);text-align:center;transition:.18s;cursor:pointer}
+.drop.hot{border-color:var(--accent);background:var(--accent-soft)}
+.drop .ico{width:28px;height:28px;opacity:.45;margin-bottom:2px}
+.drop b{font-size:15px}
+.drop small{color:var(--muted);font-size:12px;line-height:1.55;max-width:94%}
+/* 功能勾选 */
+.feats{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.feats-title{font-size:11px;font-weight:750;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);padding:8px 2px 2px}
+.feat{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:14px;font-weight:650;cursor:pointer;user-select:none}
+.feat input{width:19px;height:19px;accent-color:var(--accent);flex:0 0 auto;margin:0}
+.feat em{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600;margin-left:auto;max-width:42%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feat-body{display:none;padding:2px 0 12px 29px;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.feat-body.on{display:grid}
+/* buttons */
+.actions{display:flex;gap:9px;margin-top:14px}
+.btn{padding:12px 18px;border-radius:12px;font-size:14.5px;font-weight:650;border:1px solid var(--line);background:var(--card2);color:var(--ink);transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:active{transform:scale(.985)}
+.btn.primary{flex:1;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px -10px var(--accent)}
+.btn.primary:disabled{background:var(--line2);border-color:var(--line2);color:var(--muted);box-shadow:none;cursor:not-allowed}
+.btn.mini{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.btn.ghost{background:transparent}
+/* queue */
+.queue,.results{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--line);border-radius:var(--rs);background:var(--card2);font-size:13.5px;overflow:hidden;position:relative}
+.row .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12.5px}
+.row .meta{font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .st{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;background:var(--line);color:var(--ink2)}
+.row .st.done{background:var(--teal-soft);color:var(--teal)}
+.row .st.err{background:#fde6e6;color:var(--err)}
+:root[data-theme="dark"] .row .st.err{background:#3a1a1a}
+.row .x{color:var(--muted);font-size:18px;line-height:1;padding:2px 4px}
+.row .bar{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);width:0;transition:width .2s}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:6px 0}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.6;margin:10px 2px 0}
+.hint b{color:var(--ink2)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:1px}
+textarea.area{width:100%;min-height:110px;padding:12px;border:1px solid var(--line);border-radius:var(--rs);background:var(--card2);font-family:var(--mono);font-size:13px;resize:vertical;line-height:1.55}
+.out-head{display:flex;align-items:center;gap:8px}
+.out-head b{font-size:14px}
+.out-head .btn{margin-left:auto}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:20px 6px 10px;line-height:1.9}
+footer a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:650;color:var(--ink2)}
+footer a:hover{color:var(--accent)}
+/* toast & veil */
+#toasts{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:60;pointer-events:none;padding:0 14px}
+.toast{max-width:520px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);animation:up .25s ease}
+.toast.err{background:var(--err);color:#fff}
+.toast.ok{background:var(--ok);color:#fff}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#veil{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 74%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+#veil.on{display:flex}
+.veil-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:var(--sh);max-width:340px;width:100%;text-align:center}
+.veil-box h3{margin:0 0 6px;font-size:15px}
+.veil-box p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
+.spin{width:30px;height:30px;margin:0 auto 14px;border:3px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pbar{height:4px;border-radius:2px;background:var(--line);margin-top:14px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-img" viewBox="0 0 24 24"><path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l5-5 4 4 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-aud" viewBox="0 0 24 24"><path d="M4 14V10M8 18V6M12 16V8M16 19V5M20 13v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-vid" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 11l6-3.5v9L15 13z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M6 3h12v18H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 3v3M12 8v2M12 12v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="10.5" y="15" width="3" height="3.5" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5m0 0L7 10m5-5l5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.47-1.1-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.88 1.52 2.32 1.08 2.88.83.09-.64.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.95 0-1.1.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 015 0c1.9-1.29 2.74-1.02 2.74-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top" id="topbar">
+    <div class="top-in">
+      <svg class="mark" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="currentColor" opacity=".92"/><path d="M17 41l15-17 15 17" stroke="#ff4a22" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="brand"><h1>ztool</h1><p>本地格式转换工具箱</p></div>
+      <button class="tbtn" id="themeBtn"><svg><use href="#i-theme"/></svg><span id="themeLabel">跟随</span></button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="image"><svg><use href="#i-img"/></svg>图片</button>
+      <button class="tab" data-tab="audio"><svg><use href="#i-aud"/></svg>音频</button>
+      <button class="tab" data-tab="video"><svg><use href="#i-vid"/></svg>视频</button>
+      <button class="tab" data-tab="doc"><svg><use href="#i-doc"/></svg>文档</button>
+      <button class="tab" data-tab="zip"><svg><use href="#i-zip"/></svg>压缩包</button>
+      <button class="tab" data-tab="code"><svg><use href="#i-code"/></svg>编码</button>
+    </nav>
+  </header>
+  <main>
+    <!-- ============ 图片 ============ -->
+    <section class="panel active" id="panel-image">
+      <div class="panel-head"><h2><svg><use href="#i-img"/></svg>图片</h2>
+        <p>功能：格式转换、压缩体积、调整尺寸、加水印</p></div>
+      <div class="card">
+        <div class="fmt-row">
+          <label class="field"><span>输入格式</span>
+            <select id="img-in">
+              <option value="auto">自动识别</option><option value="png">PNG</option><option value="jpg">JPG</option>
+              <option value="webp">WebP</option><option value="gif">GIF</option><option value="bmp">BMP</option>
+              <option value="avif">AVIF</option><option value="svg">SVG</option><option value="heic">HEIC</option>
+            </select>
+          </label>
+          <span class="arrow">→</span>
+          <label class="field"><span>输出格式</span>
+            <select id="img-out">
+              <option value="jpeg">JPG</option><option value="png">PNG</option>
+              <option value="webp">WebP</option><option value="avif">AVIF</option>
+            </select>
+          </label>
+        </div>
+        <label class="drop" id="drop-image">
+          <svg class="ico"><use href="#i-up"/></svg>
+          <b>选择图片</b>
+          <small id="img-hint">支持 PNG · JPG · WebP · GIF · BMP · AVIF · SVG · HEIC，可批量</small>
+          <input type="file" id="file-image" accept="image/*" multiple hidden>
+        </label>
+
+        <div class="feats">
+          <div class="feats-title">功能</div>
+          <label class="feat"><input type="checkbox" id="f-img-compress" checked><span>压缩图片</span><em>按质量或目标体积</em></label>
+          <div class="feat-body" data-for="f-img-compress">
+            <label class="field"><span>质量 <b id="img-qv">92</b></span><input type="range" id="img-q" min="30" max="100" value="92"></label>
+            <label class="field"><span>目标体积 KB（0=不限）</span><input type="number" id="img-target" value="0" min="0" step="10"></label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-img-resize"><span>调整尺寸</span><em>缩小或放大</em></label>
+          <div class="feat-body" data-for="f-img-resize">
+            <label class="field"><span>方式</span>
+              <select id="img-rs-mode"><option value="edge">限制最长边</option><option value="width">指定宽度</option><option value="percent">按百分比缩放</option></select>
+            </label>
+            <label class="field"><span>数值</span><input type="number" id="img-rs-val" value="2048" min="1"></label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-img-water"><span>添加水印</span><em>文字水印</em></label>
+          <div class="feat-body" data-for="f-img-water">
+            <label class="field"><span>水印文字</span><input type="text" id="img-wm-text" value="ztool"></label>
+            <label class="field"><span>位置</span>
+              <select id="img-wm-pos"><option value="br">右下角</option><option value="bl">左下角</option><option value="c">居中</option><option value="tr">右上角</option></select>
+            </label>
+            <label class="field"><span>不透明度 <b id="img-wm-vv">60</b>%</span><input type="range" id="img-wm-op" min="10" max="100" value="60"></label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-img-bg"><span>填充背景色</span><em>透明区域转 JPG 用</em></label>
+          <div class="feat-body" data-for="f-img-bg">
+            <label class="field"><span>颜色</span><input type="color" id="img-bg" value="#ffffff"></label>
+          </div>
+        </div>
+
+        <div class="queue" id="queue-image"></div>
+        <div class="actions">
+          <button class="btn primary" id="run-image" disabled>开始转换</button>
+          <button class="btn ghost" data-clear="image">清空</button>
+        </div>
+      </div>
+      <div class="card" id="out-image-card" hidden>
+        <div class="out-head"><b>结果</b><span class="tag" id="out-image-tag"></span><button class="btn mini" id="zip-image">打包下载</button></div>
+        <div class="results" id="out-image"></div>
+      </div>
+    </section>
+
+    <!-- ============ 音频 ============ -->
+    <section class="panel" id="panel-audio">
+      <div class="panel-head"><h2><svg><use href="#i-aud"/></svg>音频</h2>
+        <p>功能：格式转换、码率压缩、裁剪片段、调音量、淡入淡出</p></div>
+      <div class="card">
+        <div class="fmt-row">
+          <label class="field"><span>输入格式</span>
+            <select id="audio-in">
+              <option value="auto">自动识别</option><option value="mp3">MP3</option><option value="m4a">M4A / AAC</option>
+              <option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aiff">AIFF</option>
+            </select>
+          </label>
+          <span class="arrow">→</span>
+          <label class="field"><span>输出格式</span>
+            <select id="audio-out">
+              <option value="mp3">MP3</option><option value="wav">WAV</option>
+              <option value="m4a">M4A (AAC)</option><option value="flac">FLAC</option><option value="ogg">OGG</option>
+            </select>
+          </label>
+        </div>
+        <label class="drop" id="drop-audio">
+          <svg class="ico"><use href="#i-up"/></svg>
+          <b>选择音频</b>
+          <small>MP3 · M4A/AAC · WAV · FLAC · AIFF · OGG，也可直接拖视频提取音轨</small>
+          <input type="file" id="file-audio" accept="audio/*,video/*" multiple hidden>
+        </label>
+
+        <div class="feats">
+          <div class="feats-title">功能</div>
+          <label class="feat"><input type="checkbox" id="f-audio-compress" checked><span>压缩音频</span><em>码率 / 采样率 / 声道</em></label>
+          <div class="feat-body" data-for="f-audio-compress">
+            <label class="field"><span>码率</span>
+              <select id="audio-br"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select>
+            </label>
+            <label class="field"><span>采样率</span>
+              <select id="audio-sr"><option value="0">保持原样</option><option value="48000">48 kHz</option><option value="44100">44.1 kHz</option><option value="22050">22 kHz</option><option value="16000">16 kHz</option></select>
+            </label>
+            <label class="field"><span>声道</span>
+              <select id="audio-ch"><option value="0">保持原样</option><option value="1">单声道</option><option value="2">立体声</option></select>
+            </label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-audio-trim"><span>裁剪片段</span><em>只保留一段</em></label>
+          <div class="feat-body" data-for="f-audio-trim">
+            <label class="field"><span>起始（秒）</span><input type="number" id="audio-ss" value="0" min="0" step="0.1"></label>
+            <label class="field"><span>时长（秒，0=到结尾）</span><input type="number" id="audio-dur" value="0" min="0" step="0.1"></label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-audio-gain"><span>调整音量</span><em>增益 dB</em></label>
+          <div class="feat-body" data-for="f-audio-gain">
+            <label class="field"><span>增益 <b id="audio-gv">0</b> dB</span><input type="range" id="audio-gain" min="-12" max="12" value="0" step="1"></label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-audio-fade"><span>淡入淡出</span><em>首尾各一段</em></label>
+          <div class="feat-body" data-for="f-audio-fade">
+            <label class="field"><span>时长（秒）</span><input type="number" id="audio-fade" value="1" min="0" step="0.1"></label>
+          </div>
+        </div>
+
+        <div class="queue" id="queue-audio"></div>
+        <div class="actions">
+          <button class="btn primary" id="run-audio" disabled>开始转换</button>
+          <button class="btn ghost" data-clear="audio">清空</button>
+        </div>
+      </div>
+      <div class="card" id="out-audio-card" hidden>
+        <div class="out-head"><b>结果</b><span class="tag" id="out-audio-tag"></span><button class="btn mini" id="zip-audio">打包下载</button></div>
+        <div class="results" id="out-audio"></div>
+      </div>
+    </section>
+
+    <!-- ============ 视频 ============ -->
+    <section class="panel" id="panel-video">
+      <div class="panel-head"><h2><svg><use href="#i-vid"/></svg>视频</h2>
+        <p>功能：转码压缩、改分辨率、裁剪时长、抽音轨、做 GIF</p></div>
+      <div class="card">
+        <div class="fmt-row">
+          <label class="field"><span>输入格式</span>
+            <select id="video-in">
+              <option value="auto">自动识别</option><option value="mp4">MP4</option><option value="mov">MOV</option>
+              <option value="mkv">MKV</option><option value="webm">WebM</option><option value="avi">AVI</option><option value="gif">GIF</option>
+            </select>
+          </label>
+          <span class="arrow">→</span>
+          <label class="field"><span>输出格式</span>
+            <select id="video-out">
+              <option value="mp4">MP4 (H.264)</option><option value="webm">WebM (VP8)</option>
+              <option value="gif">GIF 动图</option><option value="mp3">只要 MP3</option>
+              <option value="m4a">只要 M4A</option><option value="wav">只要 WAV</option>
+            </select>
+          </label>
+        </div>
+        <label class="drop" id="drop-video">
+          <svg class="ico"><use href="#i-up"/></svg>
+          <b>选择视频</b>
+          <small>MP4 · MOV · MKV · WebM · AVI，首次转码会加载约 32 MB 引擎</small>
+          <input type="file" id="file-video" accept="video/*" multiple hidden>
+        </label>
+
+        <div class="feats">
+          <div class="feats-title">功能</div>
+          <label class="feat"><input type="checkbox" id="f-video-compress" checked><span>压缩视频</span><em>CRF 越大体积越小</em></label>
+          <div class="feat-body" data-for="f-video-compress">
+            <label class="field"><span>压缩力度</span>
+              <select id="video-crf"><option value="20">轻 CRF 20</option><option value="23" selected>标准 CRF 23</option><option value="28">狠 CRF 28</option><option value="33">极限 CRF 33</option></select>
+            </label>
+            <label class="field"><span>分辨率</span>
+              <select id="video-h"><option value="0">保持原尺寸</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select>
+            </label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-video-trim"><span>裁剪时长</span><em>截取一段</em></label>
+          <div class="feat-body" data-for="f-video-trim">
+            <label class="field"><span>起始（如 0:05）</span><input type="text" id="video-ss" placeholder="0:00" inputmode="numeric"></label>
+            <label class="field"><span>时长（如 0:30）</span><input type="text" id="video-dur" placeholder="整段" inputmode="numeric"></label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-video-mute"><span>静音</span><em>去掉声音轨道</em></label>
+          <div class="feat-body" data-for="f-video-mute">
+            <div class="hint" style="margin:0">输出视频不含音轨，体积更小。</div>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-video-gif"><span>GIF 参数</span><em>输出选 GIF 时生效</em></label>
+          <div class="feat-body" data-for="f-video-gif">
+            <label class="field"><span>帧率</span>
+              <select id="video-fps"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="15">15 fps</option><option value="24">24 fps</option></select>
+            </label>
+            <label class="field"><span>宽度</span>
+              <select id="video-gw"><option value="640">640 px</option><option value="480" selected>480 px</option><option value="360">360 px</option><option value="240">240 px</option></select>
+            </label>
+          </div>
+        </div>
+
+        <div class="queue" id="queue-video"></div>
+        <div class="actions">
+          <button class="btn primary" id="run-video" disabled>开始转码</button>
+          <button class="btn ghost" data-clear="video">清空</button>
+        </div>
+      </div>
+      <div class="card" id="out-video-card" hidden>
+        <div class="out-head"><b>结果</b><span class="tag" id="out-video-tag"></span><button class="btn mini" id="zip-video">打包下载</button></div>
+        <div class="results" id="out-video"></div>
+      </div>
+    </section>
+    <!-- ============ 文档 ============ -->
+    <section class="panel" id="panel-doc">
+      <div class="panel-head"><h2><svg><use href="#i-doc"/></svg>文档</h2>
+        <p>功能：PDF 合并拆分、PDF 转图片或文字、图片转 PDF、Word 与表格互转</p></div>
+      <div class="card">
+        <div class="fmt-row">
+          <label class="field"><span>输入格式</span>
+            <select id="doc-in">
+              <option value="pdf">PDF</option><option value="image">图片</option><option value="docx">Word (DOCX)</option>
+              <option value="md">Markdown</option><option value="csv">CSV</option><option value="json">JSON</option><option value="xlsx">Excel (XLSX)</option>
+            </select>
+          </label>
+          <span class="arrow">→</span>
+          <label class="field"><span>输出格式</span><select id="doc-out"></select></label>
+        </div>
+        <label class="drop" id="drop-doc">
+          <svg class="ico"><use href="#i-up"/></svg>
+          <b id="doc-drop-title">选择文件</b>
+          <small id="doc-drop-hint">可多选</small>
+          <input type="file" id="file-doc" multiple hidden>
+        </label>
+        <div class="feats" id="doc-feats"></div>
+        <div class="queue" id="queue-doc"></div>
+        <div class="actions">
+          <button class="btn primary" id="run-doc" disabled>开始处理</button>
+          <button class="btn ghost" data-clear="doc">清空</button>
+        </div>
+      </div>
+      <div class="card" id="out-doc-card" hidden>
+        <div class="out-head"><b>结果</b><span class="tag" id="out-doc-tag"></span><button class="btn mini" id="zip-doc">打包下载</button></div>
+        <div class="results" id="out-doc"></div>
+      </div>
+    </section>
+
+    <!-- ============ 压缩包 ============ -->
+    <section class="panel" id="panel-zip">
+      <div class="panel-head"><h2><svg><use href="#i-zip"/></svg>压缩包</h2>
+        <p>功能：解压 ZIP / TAR / GZ / TGZ，打包成 ZIP 或 TAR.GZ</p></div>
+      <div class="card">
+        <div class="fmt-row">
+          <label class="field"><span>输入格式</span>
+            <select id="zip-in">
+              <option value="auto">自动识别</option><option value="zip">ZIP</option><option value="tar">TAR</option>
+              <option value="gz">GZ</option><option value="tgz">TGZ</option><option value="any">任意文件（打包用）</option>
+            </select>
+          </label>
+          <span class="arrow">→</span>
+          <label class="field"><span>输出格式</span>
+            <select id="zip-out">
+              <option value="unpack">原文件（解压）</option><option value="zip">ZIP</option><option value="targz">TAR.GZ</option>
+            </select>
+          </label>
+        </div>
+        <label class="drop" id="drop-zip">
+          <svg class="ico"><use href="#i-up"/></svg>
+          <b id="zip-drop-title">选择压缩包</b>
+          <small id="zip-drop-hint">.zip · .tar · .gz · .tgz</small>
+          <input type="file" id="file-zip" multiple hidden>
+        </label>
+        <div class="feats">
+          <div class="feats-title">功能</div>
+          <label class="feat"><input type="checkbox" id="f-zip-keep" checked><span>保留目录结构</span><em>解压时还原文件夹</em></label>
+          <div class="feat-body" data-for="f-zip-keep"><div class="hint" style="margin:0">关闭后所有文件平铺输出，同名自动改名。</div></div>
+
+          <label class="feat"><input type="checkbox" id="f-zip-level"><span>调整压缩级别</span><em>打包时生效</em></label>
+          <div class="feat-body" data-for="f-zip-level">
+            <label class="field"><span>级别</span>
+              <select id="zip-level"><option value="0">仅打包（最快）</option><option value="6" selected>标准</option><option value="9">最大（最慢）</option></select>
+            </label>
+          </div>
+
+          <label class="feat"><input type="checkbox" id="f-zip-name"><span>自定义包名</span><em>输出 ZIP / TAR.GZ</em></label>
+          <div class="feat-body" data-for="f-zip-name">
+            <label class="field"><span>文件名（不含后缀）</span><input type="text" id="zip-name" value="ztool-打包"></label>
+          </div>
+        </div>
+        <div class="queue" id="queue-zip"></div>
+        <div class="actions">
+          <button class="btn primary" id="run-zip" disabled>开始处理</button>
+          <button class="btn ghost" data-clear="zip">清空</button>
+        </div>
+      </div>
+      <div class="card" id="out-zip-card" hidden>
+        <div class="out-head"><b>结果</b><span class="tag" id="out-zip-tag"></span><button class="btn mini" id="zip-zip">打包下载</button></div>
+        <div class="results" id="out-zip"></div>
+      </div>
+    </section>
+
+    <!-- ============ 编码 ============ -->
+    <section class="panel" id="panel-code">
+      <div class="panel-head"><h2><svg><use href="#i-code"/></svg>编码</h2>
+        <p>功能：Base64、URL、Hex、HTML 实体、SHA-256、JWT 解析、文件转 Data URL</p></div>
+      <div class="card">
+        <div class="fmt-row">
+          <label class="field"><span>输入格式</span>
+            <select id="code-in">
+              <option value="auto">自动识别</option><option value="text">文本</option><option value="file">文件</option>
+            </select>
+          </label>
+          <span class="arrow">→</span>
+          <label class="field"><span>输出格式</span>
+            <select id="code-out">
+              <option value="b64">Base64</option><option value="b64url">Base64URL</option><option value="hex">Hex</option>
+              <option value="url">URL 编码</option><option value="html">HTML 实体</option>
+              <option value="sha">SHA-256</option><option value="jwt">JWT 解析</option><option value="dataurl">Data URL</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="feats">
+          <div class="feats-title">功能</div>
+          <label class="feat"><input type="checkbox" id="f-code-decode"><span>强制解码</span><em>把输入当作已编码内容</em></label>
+          <div class="feat-body" data-for="f-code-decode"><div class="hint" style="margin:0">不勾选时自动判断：输入像编码结果就解码，否则编码。</div></div>
+
+          <label class="feat"><input type="checkbox" id="f-code-wrap"><span>每 76 字符换行</span><em>Base64 常用格式</em></label>
+          <div class="feat-body" data-for="f-code-wrap"><div class="hint" style="margin:0">方便粘进邮件或配置文件。</div></div>
+
+          <label class="feat"><input type="checkbox" id="f-code-upper"><span>Hex 大写</span><em>输出 0A 1B 形式</em></label>
+          <div class="feat-body" data-for="f-code-upper"><div class="hint" style="margin:0">不勾选为小写。</div></div>
+        </div>
+
+        <div id="code-text">
+          <textarea class="area" id="code-src" placeholder="在这里粘贴文本…" style="margin-top:12px"></textarea>
+          <div class="actions">
+            <button class="btn primary" id="code-run">转换</button>
+            <button class="btn" id="code-copy">复制结果</button>
+            <button class="btn ghost" id="code-clear">清空</button>
+          </div>
+          <textarea class="area" id="code-dst" placeholder="结果…" style="margin-top:12px"></textarea>
+        </div>
+
+        <div id="code-fileblock" hidden>
+          <label class="drop" id="drop-code" style="margin-top:12px">
+            <svg class="ico"><use href="#i-up"/></svg>
+            <b>选择文件</b>
+            <small>任意文件 → Base64 / Data URL，可直接复制</small>
+            <input type="file" id="file-code" hidden>
+          </label>
+          <div class="queue" id="queue-code"></div>
+          <div class="actions">
+            <button class="btn primary" id="run-code" disabled>生成</button>
+            <button class="btn ghost" data-clear="code">清空</button>
+          </div>
+          <textarea class="area" id="code-fdst" placeholder="结果…" style="margin-top:12px" readonly></textarea>
+          <div class="actions">
+            <button class="btn mini" id="copy-b64">复制 Base64</button>
+            <button class="btn mini" id="copy-dataurl">复制 Data URL</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/zhangzhangfish1127/ztool" target="_blank" rel="noopener"><svg width="16" height="16"><use href="#i-gh"/></svg>github.com/zhangzhangfish1127/ztool</a>
+    <div>纯前端运行 · 文件不离开设备</div>
+  </footer>
+</div>
+
+<div id="toasts"></div>
+<div id="veil"><div class="veil-box"><div class="spin"></div><h3 id="veil-t">正在处理</h3><p id="veil-p">请保持页面在前台</p><div class="pbar"><i id="veil-bar"></i></div></div></div>
+<script>
+/* ============================================================
+   ztool — 单文件本地格式转换器
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const MB = 1048576, GB = 1073741824;
+const sizeTxt = n => n >= GB ? (n / GB).toFixed(2) + ' GB' : n >= MB ? (n / MB).toFixed(n >= 10 * MB ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const baseName = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(0, i) : n; };
+const extOf = n => (n.split('.').pop() || '').toLowerCase();
+const val = id => { const el = $('#' + id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; };
+const num = id => +val(id) || 0;
+
+function toast(msg, kind = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind; t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; t.style.transition = '.3s'; }, 2600);
+  setTimeout(() => t.remove(), 3000);
+}
+function veil(on, title, text) {
+  const v = $('#veil');
+  if (title) $('#veil-t').textContent = title;
+  if (text) $('#veil-p').textContent = text;
+  v.classList.toggle('on', !!on);
+  if (on) $('#veil-bar').style.width = '0%';
+}
+const veilProg = r => { $('#veil-bar').style.width = Math.round(Math.max(0, Math.min(1, r)) * 100) + '%'; };
+function dl(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+
+/* ---------- 主题 ---------- */
+const THEME_MODES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '跟随', light: '浅色', dark: '深色' };
+const themeMode = () => localStorage.getItem('ztool-theme') || 'auto';
+function applyTheme() {
+  const m = themeMode();
+  const dark = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#themeLabel').textContent = THEME_LABEL[m];
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = dark ? '#101012' : '#ffffff';
+}
+$('#themeBtn').onclick = () => {
+  const i = THEME_MODES.indexOf(themeMode());
+  localStorage.setItem('ztool-theme', THEME_MODES[(i + 1) % THEME_MODES.length]);
+  applyTheme();
+};
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
+applyTheme();
+
+/* ---------- 依赖懒加载 ---------- */
+const CDN = {
+  fflate: 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js',
+  pdflib: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+  pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs',
+  pdfjsW: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs',
+  mammoth: 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+  marked: 'https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js',
+  lame: 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',
+  xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  core: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/ffmpeg-core.js',
+  coreWasm: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/ffmpeg-core.wasm'
+};
+const _script = {};
+function loadScript(url) {
+  if (_script[url]) return _script[url];
+  _script[url] = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = url; s.async = true;
+    s.onload = res; s.onerror = () => rej(new Error('依赖加载失败：' + url.split('/').pop()));
+    document.head.appendChild(s);
+  });
+  return _script[url];
+}
+const _mod = {};
+async function loadMod(key, url) { if (!_mod[key]) _mod[key] = await import(url); return _mod[key]; }
+
+/* ---------- 队列 / 结果 ---------- */
+const ST = {};
+const q = key => (ST[key] || (ST[key] = { files: [], out: [] }));
+function renderQueue(key) {
+  const st = q(key), box = $('#queue-' + key);
+  if (!box) return;
+  box.innerHTML = '';
+  if (!st.files.length) box.innerHTML = '<div class="empty">还没有选择文件</div>';
+  st.files.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'row'; row.id = `row-${key}-${i}`;
+    row.innerHTML = `<span class="fn" title="${f.name}">${f.name}</span>
+      <span class="meta">${sizeTxt(f.size)}</span>
+      <span class="st" id="st-${key}-${i}">待处理</span>
+      <button class="x" title="移除">×</button>`;
+    row.querySelector('.x').onclick = () => { st.files.splice(i, 1); renderQueue(key); };
+    box.appendChild(row);
+  });
+  const btn = $('#run-' + key); if (btn) btn.disabled = !st.files.length;
+}
+function mark(key, i, text, cls = '', prog = null) {
+  const el = $(`#st-${key}-${i}`); if (!el) return;
+  el.textContent = text; el.className = 'st ' + cls;
+  const row = $(`#row-${key}-${i}`); if (!row) return;
+  let bar = row.querySelector('.bar');
+  if (prog !== null) {
+    if (!bar) { bar = document.createElement('i'); bar.className = 'bar'; row.appendChild(bar); }
+    bar.style.width = Math.round(prog * 100) + '%';
+  }
+}
+function showOut(key, items, tag) {
+  const st = q(key); st.out = items;
+  $('#out-' + key + '-card').hidden = false;
+  $('#out-' + key + '-tag').textContent = tag || (items.length + ' 个文件');
+  const box = $('#out-' + key); box.innerHTML = '';
+  items.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<span class="fn" title="${it.name}">${it.name}</span>
+      <span class="meta">${sizeTxt(it.blob.size)}</span><button class="btn mini">下载</button>`;
+    row.querySelector('button').onclick = () => dl(it.blob, it.name);
+    box.appendChild(row);
+  });
+}
+async function zipOut(key) {
+  const st = q(key); if (!st.out.length) return toast('没有可打包的结果', 'err');
+  try {
+    veil(true, '正在打包', '把结果压成一个 zip…');
+    const fflate = await loadMod('fflate', CDN.fflate);
+    const files = {};
+    for (const it of st.out) {
+      let n = it.name, k = 1;
+      while (files[n]) n = baseName(it.name) + '-' + (k++) + '.' + extOf(it.name);
+      files[n] = new Uint8Array(await it.blob.arrayBuffer());
+    }
+    const buf = fflate.zipSync(files, { level: 6 });
+    dl(new Blob([buf], { type: 'application/zip' }), 'ztool-' + Date.now() + '.zip');
+    veil(false); toast('已打包下载', 'ok');
+  } catch (e) { veil(false); toast('打包失败：' + e.message, 'err'); }
+}
+['image', 'audio', 'video', 'doc', 'zip'].forEach(k => { const b = $('#zip-' + k); if (b) b.onclick = () => zipOut(k); });
+
+/* ---------- 文件选择 ---------- */
+function wireDrop(key) {
+  const input = $('#file-' + key), drop = $('#drop-' + key);
+  if (!input || !drop) return;
+  input.onchange = () => { addFiles(key, input.files); input.value = ''; };
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hot'); }));
+  drop.addEventListener('drop', e => { if (e.dataTransfer?.files?.length) addFiles(key, e.dataTransfer.files); });
+}
+function addFiles(key, list) {
+  const st = q(key);
+  for (const f of list) {
+    if (f.size > 2 * GB) { toast(f.name + ' 超过 2 GB，浏览器内存放不下', 'err'); continue; }
+    st.files.push(f);
+  }
+  renderQueue(key);
+  const big = st.files.filter(f => f.size > 300 * MB);
+  if (big.length) toast('有 ' + big.length + ' 个文件超过 300 MB，处理会比较慢，建议先在前台等完成', '');
+}
+$$('[data-clear]').forEach(b => b.onclick = () => {
+  const k = b.dataset.clear;
+  q(k).files = []; q(k).out = [];
+  renderQueue(k);
+  const card = $('#out-' + k + '-card'); if (card) card.hidden = true;
+  if (k === 'code') $('#code-fdst').value = '';
+});
+
+/* ---------- 功能勾选 ---------- */
+function bindFeats(scope = document) {
+  $$('.feat input[type=checkbox]', scope).forEach(cb => {
+    const body = scope.querySelector(`.feat-body[data-for="${cb.id}"]`) || $(`.feat-body[data-for="${cb.id}"]`);
+    const sync = () => { if (body) body.classList.toggle('on', cb.checked); };
+    cb.onchange = sync; sync();
+  });
+}
+bindFeats();
+
+/* ---------- tabs ---------- */
+$$('.tab').forEach(t => t.onclick = () => {
+  $$('.tab').forEach(x => x.classList.toggle('active', x === t));
+  $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + t.dataset.tab));
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', scrollY > 4), { passive: true });
+
+/* ============================================================
+   图片
+   ============================================================ */
+wireDrop('image');
+$('#img-q').oninput = e => $('#img-qv').textContent = e.target.value;
+$('#img-wm-op').oninput = e => $('#img-wm-vv').textContent = e.target.value;
+const IMG_IN_MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif', svg: 'image/svg+xml', heic: 'image/heic' };
+$('#img-in').onchange = () => {
+  const v = $('#img-in').value;
+  $('#file-image').accept = v === 'auto' ? 'image/*' : (IMG_IN_MIME[v] + ',' + v);
+  $('#img-hint').textContent = v === 'auto'
+    ? '支持 PNG · JPG · WebP · GIF · BMP · AVIF · SVG · HEIC，可批量'
+    : '只接收 ' + v.toUpperCase() + ' 文件';
+};
+
+function loadImg(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i); i.onerror = () => rej(new Error('浏览器无法解码该图片'));
+    i.src = src;
+  });
+}
+async function decodeImage(file) {
+  if (/svg/.test(file.type) || /svg$/i.test(file.name)) {
+    const url = URL.createObjectURL(file);
+    try { return await loadImg(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
+  }
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { }
+  const url = URL.createObjectURL(file);
+  try { return await loadImg(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
+}
+const IMG_MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif' };
+
+function drawWatermark(ctx, w, h, text, pos, alpha) {
+  const fs = Math.max(14, Math.round(w / 24));
+  ctx.save();
+  ctx.font = `600 ${fs}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = Math.round(fs / 3);
+  const pad = Math.round(fs * .9), m = ctx.measureText(text);
+  let x, y;
+  if (pos === 'br') { x = w - m.width - pad; y = h - pad; }
+  else if (pos === 'bl') { x = pad; y = h - pad; }
+  else if (pos === 'tr') { x = w - m.width - pad; y = fs + pad * .3; }
+  else { x = (w - m.width) / 2; y = (h + fs) / 2; }
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+async function encodeCanvas(cv, mime, quality) {
+  const blob = await new Promise(r => cv.toBlob(r, mime, quality));
+  if (!blob || (blob.type !== mime && !(mime === 'image/jpeg' && blob.type === 'image/jpg'))) {
+    throw new Error('当前浏览器不支持导出 ' + mime.split('/')[1].toUpperCase() + '，请换 JPG / PNG / WebP');
+  }
+  return blob;
+}
+async function convertImage(file, opt) {
+  const src = await decodeImage(file);
+  let w = src.width || src.naturalWidth || 1024, h = src.height || src.naturalHeight || 1024;
+  if (!w || !h) { w = 1024; h = 1024; }
+  if (opt.resize) {
+    if (opt.rsMode === 'edge' && Math.max(w, h) > opt.rsVal) { const k = opt.rsVal / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+    else if (opt.rsMode === 'width' && w > 0) { const k = opt.rsVal / w; w = Math.round(w * k); h = Math.round(h * k); }
+    else if (opt.rsMode === 'percent') { const k = opt.rsVal / 100; w = Math.round(w * k); h = Math.round(h * k); }
+  }
+  w = Math.max(1, w); h = Math.max(1, h);
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  if (opt.fmt === 'jpeg' || opt.fmt === 'avif' || opt.fillBg) { ctx.fillStyle = opt.bg || '#fff'; ctx.fillRect(0, 0, w, h); }
+  ctx.drawImage(src, 0, 0, w, h);
+  if (src.close) src.close();
+  if (opt.watermark) drawWatermark(ctx, w, h, opt.wmText, opt.wmPos, opt.wmOp);
+  const mime = IMG_MIME[opt.fmt];
+  if (opt.targetKB > 0 && opt.fmt !== 'png') {
+    let lo = .25, hi = .98, blob = null;
+    for (let k = 0; k < 7; k++) {
+      const mid = (lo + hi) / 2;
+      blob = await encodeCanvas(cv, mime, mid);
+      if (blob.size / 1024 > opt.targetKB) hi = mid; else lo = mid;
+    }
+    blob = await encodeCanvas(cv, mime, lo);
+    return { blob, w, h };
+  }
+  const q = opt.compress ? opt.quality : .95;
+  return { blob: await encodeCanvas(cv, mime, q), w, h };
+}
+
+$('#run-image').onclick = async () => {
+  const st = q('image');
+  const opt = {
+    fmt: $('#img-out').value,
+    compress: val('f-img-compress'),
+    quality: num('img-q') / 100,
+    targetKB: num('img-target'),
+    resize: val('f-img-resize'),
+    rsMode: val('img-rs-mode'),
+    rsVal: num('img-rs-val'),
+    watermark: val('f-img-water'),
+    wmText: val('img-wm-text') || 'ztool',
+    wmPos: val('img-wm-pos'),
+    wmOp: num('img-wm-op') / 100,
+    fillBg: val('f-img-bg'),
+    bg: val('img-bg')
+  };
+  const out = []; const btn = $('#run-image'); btn.disabled = true;
+  for (let i = 0; i < st.files.length; i++) {
+    const f = st.files[i];
+    mark('image', i, '转换中', '', .4);
+    try {
+      const r = await convertImage(f, opt);
+      out.push({ name: baseName(f.name) + '.' + (opt.fmt === 'jpeg' ? 'jpg' : opt.fmt), blob: r.blob });
+      mark('image', i, sizeTxt(r.blob.size) + ' ✓', 'done', 1);
+    } catch (e) {
+      mark('image', i, '失败', 'err', 1);
+      toast(f.name + '：' + e.message, 'err');
+    }
+  }
+  btn.disabled = false;
+  if (out.length) { showOut('image', out); toast('完成 ' + out.length + ' 个文件', 'ok'); }
+};
+
+/* ============================================================
+   音频
+   ============================================================ */
+wireDrop('audio');
+$('#audio-gain').oninput = e => $('#audio-gv').textContent = e.target.value;
+
+async function decodeAudioBuf(file) {
+  const buf = await file.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  try {
+    return await new Promise((res, rej) => {
+      const p = ac.decodeAudioData(buf, res, rej);
+      if (p && p.then) p.then(res, rej);
+    });
+  } finally { try { ac.close(); } catch (e) { } }
+}
+async function resample(ab, sr, ch) {
+  const rate = sr || ab.sampleRate;
+  const chans = ch || Math.min(2, ab.numberOfChannels);
+  if (rate === ab.sampleRate && chans === ab.numberOfChannels) return ab;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oac = new OAC(chans, Math.max(1, Math.ceil(ab.duration * rate)), rate);
+  const node = oac.createBufferSource();
+  node.buffer = ab; node.connect(oac.destination); node.start();
+  return await oac.startRendering();
+}
+function sliceBuffer(ab, start, dur) {
+  const sr = ab.sampleRate;
+  const s = Math.max(0, Math.floor(start * sr));
+  const e = dur > 0 ? Math.min(ab.length, s + Math.floor(dur * sr)) : ab.length;
+  if (e - s < 1) throw new Error('裁剪区间超出音频长度');
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new OAC(1, 1, sr);
+  const out = ctx.createBuffer(ab.numberOfChannels, e - s, sr);
+  for (let c = 0; c < ab.numberOfChannels; c++) out.copyToChannel(ab.getChannelData(c).subarray(s, e), c);
+  return out;
+}
+function applyGainFade(ab, gainDb, fadeSec) {
+  const g = gainDb ? Math.pow(10, gainDb / 20) : 1;
+  const sr = ab.sampleRate, fade = Math.max(0, Math.floor(fadeSec * sr));
+  for (let c = 0; c < ab.numberOfChannels; c++) {
+    const d = ab.getChannelData(c);
+    for (let i = 0; i < d.length; i++) d[i] *= g;
+    if (fade > 0 && fade * 2 < d.length) {
+      for (let i = 0; i < fade; i++) { const k = i / fade; d[i] *= k; d[d.length - 1 - i] *= k; }
+    }
+  }
+  return ab;
+}
+function encodeWav(ab) {
+  const ch = ab.numberOfChannels, len = ab.length, sr = ab.sampleRate;
+  const bytes = 44 + len * ch * 2;
+  const dv = new DataView(new ArrayBuffer(bytes));
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); dv.setUint32(4, bytes - 8, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true);
+  dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
+  ws(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+  let off = 44;
+  const chans = []; for (let c = 0; c < ch; c++) chans.push(ab.getChannelData(c));
+  for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) {
+    const s = Math.max(-1, Math.min(1, chans[c][i]));
+    dv.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true); off += 2;
+  }
+  return new Blob([dv], { type: 'audio/wav' });
+}
+async function encodeMp3(ab, kbps) {
+  await loadScript(CDN.lame);
+  const lame = window.lamejs;
+  if (!lame) throw new Error('MP3 编码器加载失败');
+  const chs = Math.min(2, ab.numberOfChannels);
+  const enc = new lame.Mp3Encoder(chs, ab.sampleRate, kbps || 192);
+  const toI16 = f => { const n = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const s = Math.max(-1, Math.min(1, f[i])); n[i] = s < 0 ? s * 0x8000 : s * 0x7fff; } return n; };
+  let L = ab.getChannelData(0), R = chs > 1 ? ab.getChannelData(1) : null;
+  if (chs === 1 && ab.numberOfChannels > 1) {
+    const a = ab.getChannelData(0), b = ab.getChannelData(1), m = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) / 2;
+    L = m;
+  }
+  const l = toI16(L), r = R ? toI16(R) : null;
+  const block = 1152, parts = [];
+  for (let i = 0; i < l.length; i += block) {
+    const lb = l.subarray(i, i + block);
+    const seg = chs > 1 ? enc.encodeBuffer(lb, r.subarray(i, i + block)) : enc.encodeBuffer(lb);
+    if (seg.length) parts.push(new Int8Array(seg));
+  }
+  const tail = enc.flush(); if (tail.length) parts.push(new Int8Array(tail));
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
+$('#run-audio').onclick = async () => {
+  const st = q('audio');
+  const fmt = $('#audio-out').value;
+  const compress = val('f-audio-compress');
+  const br = compress ? num('audio-br') : 192;
+  const sr = compress ? num('audio-sr') : 0;
+  const ch = compress ? num('audio-ch') : 0;
+  const trimming = val('f-audio-trim');
+  const ss = num('audio-ss'), dur = num('audio-dur');
+  const gain = val('f-audio-gain') ? num('audio-gain') : 0;
+  const fade = val('f-audio-fade') ? num('audio-fade') : 0;
+  const heavyEdit = trimming || gain || fade;
+  const out = []; const btn = $('#run-audio'); btn.disabled = true;
+
+  for (let i = 0; i < st.files.length; i++) {
+    const f = st.files[i];
+    mark('audio', i, '处理中', '', .25);
+    try {
+      let blob;
+      const light = (fmt === 'mp3' || fmt === 'wav');
+      if (light) {
+        let ab = null;
+        try { ab = await decodeAudioBuf(f); } catch (e) { ab = null; }
+        if (ab) {
+          if (trimming) ab = sliceBuffer(ab, ss, dur);
+          if (gain || fade) ab = applyGainFade(ab, gain, fade);
+          ab = await resample(ab, sr, ch);
+          blob = fmt === 'mp3' ? await encodeMp3(ab, br) : encodeWav(ab);
+        } else {
+          mark('audio', i, '切换重引擎', '', .4);
+          blob = await ffAudio(f, fmt, br, sr, ch, { ss: trimming ? ss : 0, dur: trimming ? dur : 0, gain, fade });
+        }
+      } else {
+        blob = await ffAudio(f, fmt, br, sr, ch, { ss: trimming ? ss : 0, dur: trimming ? dur : 0, gain, fade });
+      }
+      out.push({ name: baseName(f.name) + '.' + fmt, blob });
+      mark('audio', i, sizeTxt(blob.size) + ' ✓', 'done', 1);
+    } catch (e) {
+      mark('audio', i, '失败', 'err', 1);
+      toast(f.name + '：' + e.message, 'err');
+    }
+  }
+  btn.disabled = false;
+  if (out.length) { showOut('audio', out); toast('完成 ' + out.length + ' 个文件', 'ok'); }
+};
+/* ============================================================
+   FFmpeg 引擎（自建 Worker，避开跨域 Worker 限制）
+   ============================================================ */
+const FF_WORKER_SRC = [
+  'let core = null;',
+  'self.onmessage = async (ev) => {',
+  '  const { id, type, payload } = ev.data;',
+  '  const post = (ok, data, err) => self.postMessage({ id, ok, data, err });',
+  '  try {',
+  '    if (type === "load") {',
+  '      self.importScripts(payload.coreURL);',
+  '      if (!self.createFFmpegCore && typeof createFFmpegCore !== "undefined") self.createFFmpegCore = createFFmpegCore;',
+  '      core = await self.createFFmpegCore({',
+  '        locateFile: (p) => (p && p.endsWith(".wasm")) ? payload.wasmURL : p,',
+  '        mainScriptUrlOrBlob: payload.coreURL + "#" + btoa(JSON.stringify({ wasmURL: payload.wasmURL, workerURL: payload.wasmURL }))',
+  '      });',
+  '      core.setLogger((d) => self.postMessage({ type: "log", data: d }));',
+  '      core.setProgress((d) => self.postMessage({ type: "progress", data: d }));',
+  '      post(true, true);',
+  '    } else if (type === "exec") {',
+  '      core.setTimeout(-1);',
+  '      core.exec.apply(core, payload.args);',
+  '      const ret = core.ret; core.reset(); post(true, ret);',
+  '    } else if (type === "write") {',
+  '      core.FS.writeFile(payload.path, payload.data); post(true, true);',
+  '    } else if (type === "read") {',
+  '      const data = core.FS.readFile(payload.path);',
+  '      self.postMessage({ id, ok: true, data }, [data.buffer]);',
+  '    } else if (type === "unlink") {',
+  '      try { core.FS.unlink(payload.path); } catch (e) {}',
+  '      post(true, true);',
+  '    }',
+  '  } catch (e) { post(false, null, String((e && e.message) || e)); }',
+  '};'
+].join('\n');
+
+class FFEngine {
+  constructor() { this.id = 0; this.pending = new Map(); this.logs = []; this.onProgress = null; }
+  async init(coreURL, wasmURL) {
+    const url = URL.createObjectURL(new Blob([FF_WORKER_SRC], { type: 'text/javascript' }));
+    this.w = new Worker(url);
+    this.w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'log') { this.logs.push(m.data.message); if (this.logs.length > 300) this.logs.shift(); return; }
+      if (m.type === 'progress') { this.onProgress && this.onProgress(m.data); return; }
+      const p = this.pending.get(m.id);
+      if (p) { this.pending.delete(m.id); m.ok ? p.res(m.data) : p.rej(new Error(m.err)); }
+    };
+    this.w.onerror = e => console.warn('ffmpeg worker:', e.message);
+    await this.call('load', { coreURL, wasmURL });
+    return this;
+  }
+  call(type, payload) {
+    const id = ++this.id;
+    return new Promise((res, rej) => { this.pending.set(id, { res, rej }); this.w.postMessage({ id, type, payload }); });
+  }
+  exec(args) { return this.call('exec', { args }); }
+  write(path, data) { return this.call('write', { path, data }); }
+  read(path) { return this.call('read', { path }); }
+  unlink(path) { return this.call('unlink', { path }); }
+}
+
+let ENGINE = null, ENGINE_P = null;
+async function fetchBlobURL(url, type, onP) {
+  const res = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+  if (!res.ok) throw new Error('下载失败 ' + res.status);
+  const total = +res.headers.get('content-length') || 0;
+  if (!res.body || !res.body.getReader) { const b = await res.blob(); onP && onP(1); return URL.createObjectURL(b); }
+  const reader = res.body.getReader(); const chunks = []; let got = 0;
+  for (; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    if (total) onP && onP(got / total);
+  }
+  onP && onP(1);
+  return URL.createObjectURL(new Blob(chunks, { type: type || 'application/octet-stream' }));
+}
+async function getEngine() {
+  if (ENGINE) return ENGINE;
+  if (ENGINE_P) return ENGINE_P;
+  ENGINE_P = (async () => {
+    veil(true, '加载转码引擎', '首次需要约 32 MB，下载后浏览器会缓存；请留在本页');
+    try {
+      const coreURL = await fetchBlobURL(CDN.core, 'text/javascript', p => veilProg(p * 0.08));
+      const wasmURL = await fetchBlobURL(CDN.coreWasm, 'application/wasm', p => veilProg(0.08 + p * 0.9));
+      const eng = new FFEngine();
+      await eng.init(coreURL, wasmURL);
+      ENGINE = eng; veil(false);
+      return eng;
+    } catch (e) {
+      veil(false); ENGINE_P = null;
+      throw new Error('转码引擎加载失败：' + (e.message || e) + '（可先用 MP3 / WAV 等轻量格式）');
+    }
+  })();
+  return ENGINE_P;
+}
+async function ffRun(file, args, outName, mime) {
+  const eng = await getEngine();
+  const inName = 'in_' + Date.now() + '.' + (extOf(file.name) || 'bin');
+  eng.onProgress = d => { if (d && d.progress >= 0 && d.progress <= 1) veilProg(d.progress); };
+  veil(true, '转码中', 'FFmpeg 正在处理，请保持页面在前台');
+  try {
+    await eng.write(inName, new Uint8Array(await file.arrayBuffer()));
+    const full = ['-nostdin', '-y'].concat(args.map(a => a === '@in' ? inName : a === '@out' ? outName : a));
+    const code = await eng.exec(full);
+    if (code !== 0) {
+      const tail = eng.logs.filter(l => /error|invalid|unknown|not found|No such/i.test(l)).slice(-1)[0] || eng.logs.slice(-1)[0] || '';
+      throw new Error('转码失败' + (tail ? '：' + String(tail).slice(0, 140) : '（编码器不支持该格式）'));
+    }
+    const data = await eng.read(outName);
+    try { await eng.unlink(inName); await eng.unlink(outName); } catch (e) { }
+    return new Blob([data], { type: mime });
+  } finally { veil(false); }
+}
+async function ffAudio(file, fmt, br, sr, ch, opts = {}) {
+  const args = [];
+  if (opts.ss) args.push('-ss', String(opts.ss));
+  args.push('-i', '@in');
+  if (opts.dur) args.push('-t', String(opts.dur));
+  if (sr) args.push('-ar', String(sr));
+  if (ch) args.push('-ac', String(ch));
+  args.push('-vn');
+  if (fmt === 'mp3') args.push('-c:a', 'libmp3lame', '-b:a', br + 'k');
+  else if (fmt === 'wav') args.push('-c:a', 'pcm_s16le');
+  else if (fmt === 'm4a') args.push('-c:a', 'aac', '-b:a', br + 'k');
+  else if (fmt === 'flac') args.push('-c:a', 'flac');
+  else if (fmt === 'ogg') args.push('-c:a', 'libvorbis', '-b:a', br + 'k');
+  const af = [];
+  if (opts.gain) af.push('volume=' + opts.gain + 'dB');
+  if (opts.fade) {
+    af.push('afade=t=in:st=0:d=' + opts.fade);
+    if (opts.dur) af.push('afade=t=out:st=' + Math.max(0, opts.dur - opts.fade) + ':d=' + opts.fade);
+  }
+  if (af.length) args.push('-af', af.join(','));
+  args.push('@out');
+  const mime = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', flac: 'audio/flac', ogg: 'audio/ogg' }[fmt];
+  return ffRun(file, args, 'out.' + fmt, mime);
+}
+
+/* ============================================================
+   视频
+   ============================================================ */
+wireDrop('video');
+$('#video-out').onchange = () => {
+  const cb = $('#f-video-gif');
+  if ($('#video-out').value === 'gif' && !cb.checked) { cb.checked = true; cb.onchange && cb.onchange(); }
+};
+$('#run-video').onclick = async () => {
+  const st = q('video');
+  const fmt = $('#video-out').value;
+  const compress = val('f-video-compress');
+  const h = compress ? num('video-h') : 0;
+  const crf = compress ? val('video-crf') : '23';
+  const trimming = val('f-video-trim');
+  const ss = trimming ? val('video-ss').trim() : '';
+  const dur = trimming ? val('video-dur').trim() : '';
+  const mute = val('f-video-mute');
+  const gifOpts = val('f-video-gif');
+  const fps = gifOpts ? val('video-fps') : '12';
+  const gw = gifOpts ? num('video-gw') : 480;
+
+  const out = []; const btn = $('#run-video'); btn.disabled = true;
+  for (let i = 0; i < st.files.length; i++) {
+    const f = st.files[i];
+    mark('video', i, '转码中', '', .1);
+    try {
+      const args = [];
+      if (ss) args.push('-ss', ss);
+      args.push('-i', '@in');
+      if (dur) args.push('-t', dur);
+      let name = baseName(f.name), mime;
+      if (fmt === 'mp4') {
+        if (h) args.push('-vf', 'scale=-2:' + h);
+        args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-pix_fmt', 'yuv420p');
+        if (mute) args.push('-an'); else args.push('-c:a', 'aac', '-b:a', '128k');
+        args.push('-movflags', '+faststart');
+        name += '.mp4'; mime = 'video/mp4';
+      } else if (fmt === 'webm') {
+        if (h) args.push('-vf', 'scale=-2:' + h);
+        args.push('-c:v', 'libvpx', '-crf', '30', '-b:v', '2M');
+        if (mute) args.push('-an'); else args.push('-c:a', 'libvorbis', '-b:a', '96k');
+        name += '.webm'; mime = 'video/webm';
+      } else if (fmt === 'gif') {
+        args.push('-an', '-vf', 'scale=' + gw + ':-1:flags=lanczos,fps=' + fps, '-loop', '0');
+        name += '.gif'; mime = 'image/gif';
+      } else {
+        args.push('-vn');
+        if (fmt === 'mp3') { args.push('-c:a', 'libmp3lame', '-b:a', '192k'); name += '.mp3'; mime = 'audio/mpeg'; }
+        if (fmt === 'm4a') { args.push('-c:a', 'aac', '-b:a', '192k'); name += '.m4a'; mime = 'audio/mp4'; }
+        if (fmt === 'wav') { args.push('-c:a', 'pcm_s16le'); name += '.wav'; mime = 'audio/wav'; }
+      }
+      args.push('@out');
+      const blob = await ffRun(f, args, 'out.' + extOf(name), mime);
+      out.push({ name, blob });
+      mark('video', i, sizeTxt(blob.size) + ' ✓', 'done', 1);
+    } catch (e) {
+      mark('video', i, '失败', 'err', 1);
+      toast(f.name + '：' + e.message, 'err');
+    }
+  }
+  btn.disabled = false;
+  if (out.length) { showOut('video', out); toast('完成 ' + out.length + ' 个文件', 'ok'); }
+};
+/* ============================================================
+   文档
+   ============================================================ */
+const DOC = {
+  pdf: {
+    accept: '.pdf,application/pdf', title: '选择 PDF', hint: '可多选；合并时按选择顺序拼接',
+    outs: [['merge', 'PDF（合并成一个）'], ['split', 'PDF（按页拆分）'], ['png', 'PNG 图片'], ['jpg', 'JPG 图片'], ['txt', '纯文本']]
+  },
+  image: { accept: 'image/*', title: '选择图片', hint: '一张一页，按顺序生成 PDF', outs: [['pdf', 'PDF']] },
+  docx: { accept: '.docx', title: '选择 Word 文档', hint: '.docx 格式（老的 .doc 不支持）', outs: [['html', 'HTML 网页'], ['txt', '纯文本']] },
+  md: { accept: '.md,.markdown,.txt', title: '选择 Markdown', hint: '.md / .markdown', outs: [['html', 'HTML 网页'], ['frag', 'HTML 片段']] },
+  csv: { accept: '.csv', title: '选择 CSV', hint: '首行默认作为字段名', outs: [['json', 'JSON']] },
+  json: { accept: '.json', title: '选择 JSON', hint: '数组或对象均可', outs: [['csv', 'CSV']] },
+  xlsx: { accept: '.xlsx,.xls', title: '选择 Excel', hint: '每张工作表单独导出', outs: [['csv', 'CSV'], ['json', 'JSON']] }
+};
+function docFeats(inKey, outKey) {
+  const F = (id, label, note, body, checked = true) => `
+    <label class="feat"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span>${label}</span><em>${note}</em></label>
+    <div class="feat-body" data-for="${id}">${body}</div>`;
+  if (inKey === 'pdf' && outKey === 'merge')
+    return F('f-doc-merge', '合并成一个 PDF', '多份按顺序拼接', `<label class="field"><span>输出文件名</span><input type="text" id="doc-name" value="合并结果"></label>`);
+  if (inKey === 'pdf' && outKey === 'split')
+    return F('f-doc-step', '按页数拆分', '每 N 页一个文件', `<label class="field"><span>每几页一个文件</span><input type="number" id="doc-step" value="1" min="1" max="500"></label>`);
+  if (inKey === 'pdf' && (outKey === 'png' || outKey === 'jpg'))
+    return F('f-doc-dpi', '输出清晰度', '越高越清晰也越大', `<label class="field"><span>清晰度</span><select id="doc-dpi"><option value="1.4">标准 100dpi</option><option value="2" selected>清晰 144dpi</option><option value="3">高清 216dpi</option><option value="4">超清 288dpi</option></select></label>`);
+  if (inKey === 'pdf' && outKey === 'txt')
+    return F('f-doc-onetxt', '合并成一个 txt', '取消则每份 PDF 一个文件', `<div class="hint" style="margin:0">只对有文字层的 PDF 有效，扫描件需要 OCR。</div>`);
+  if (inKey === 'image')
+    return F('f-doc-page', '页面尺寸', 'A4 会居中留白', `<label class="field"><span>页面</span><select id="doc-page"><option value="fit">跟随图片尺寸</option><option value="a4">A4 竖版</option></select></label>
+      <label class="field"><span>输出文件名</span><input type="text" id="doc-name" value="图片合集"></label>`);
+  if (inKey === 'xlsx')
+    return F('f-doc-sheet', '每张表一个文件', '关闭只导第一张', `<div class="hint" style="margin:0">工作表较多时会生成多个结果文件。</div>`);
+  if (inKey === 'csv')
+    return F('f-doc-header', '首行作为字段名', '生成对象数组', `<div class="hint" style="margin:0">关闭则生成二维数组。</div>`);
+  if (inKey === 'md')
+    return F('f-doc-standalone', '独立 HTML 文件', '带基础排版样式', `<div class="hint" style="margin:0">关闭则只输出正文片段。</div>`);
+  return '';
+}
+function renderDoc() {
+  const inKey = $('#doc-in').value, cfg = DOC[inKey];
+  const sel = $('#doc-out'), prev = sel.value;
+  sel.innerHTML = cfg.outs.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  if (cfg.outs.some(o => o[0] === prev)) sel.value = prev;
+  $('#drop-doc').querySelector('#file-doc').accept = cfg.accept;
+  $('#doc-drop-title').textContent = cfg.title;
+  $('#doc-drop-hint').textContent = cfg.hint;
+  $('#doc-feats').innerHTML = '<div class="feats-title">功能</div>' + docFeats(inKey, sel.value);
+  bindFeats($('#doc-feats'));
+}
+$('#doc-in').onchange = () => { q('doc').files = []; renderQueue('doc'); renderDoc(); };
+$('#doc-out').onchange = () => {
+  const inKey = $('#doc-in').value;
+  $('#doc-feats').innerHTML = '<div class="feats-title">功能</div>' + docFeats(inKey, $('#doc-out').value);
+  bindFeats($('#doc-feats'));
+};
+wireDrop('doc');
+renderDoc();
+
+const PDFLIB = async () => { await loadScript(CDN.pdflib); return window.PDFLib; };
+const PDFJS = async () => { const m = await loadMod('pdfjs', CDN.pdfjs); m.GlobalWorkerOptions.workerSrc = CDN.pdfjsW; return m; };
+
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', inQ = false;
+  text = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+      else cell += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.length && !(r.length === 1 && r[0] === ''));
+}
+const csvFromRows = rows => rows.map(r => r.map(v => {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}).join(',')).join('\n');
+
+$('#run-doc').onclick = async () => {
+  const st = q('doc'), inKey = $('#doc-in').value, outKey = $('#doc-out').value, out = [];
+  const btn = $('#run-doc'); btn.disabled = true;
+  try {
+    if (inKey === 'pdf' && outKey === 'merge') {
+      veil(true, '合并中', '正在拼接 PDF 页面');
+      const { PDFDocument } = await PDFLIB();
+      const doc = await PDFDocument.create();
+      for (const f of st.files) {
+        const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+        const pages = await doc.copyPages(src, src.getPageIndices());
+        pages.forEach(p => doc.addPage(p));
+      }
+      const bytes = await doc.save();
+      out.push({ name: (val('doc-name') || '合并结果') + '.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) });
+      st.files.forEach((f, i) => mark('doc', i, '已合并', 'done', 1));
+      veil(false);
+    } else if (inKey === 'pdf' && outKey === 'split') {
+      const { PDFDocument } = await PDFLIB();
+      const step = Math.max(1, num('doc-step') || 1);
+      for (let i = 0; i < st.files.length; i++) {
+        mark('doc', i, '拆分中', '', .4);
+        const src = await PDFDocument.load(await st.files[i].arrayBuffer(), { ignoreEncryption: true });
+        const n = src.getPageCount();
+        for (let s = 0; s < n; s += step) {
+          const sub = await PDFDocument.create();
+          const idx = []; for (let p = s; p < Math.min(s + step, n); p++) idx.push(p);
+          const pages = await sub.copyPages(src, idx);
+          pages.forEach(p => sub.addPage(p));
+          const b = await sub.save();
+          out.push({ name: `${baseName(st.files[i].name)}-p${s + 1}${idx.length > 1 ? '-' + (s + idx.length) : ''}.pdf`, blob: new Blob([b], { type: 'application/pdf' }) });
+        }
+        mark('doc', i, n + ' 页 ✓', 'done', 1);
+      }
+    } else if (inKey === 'pdf' && (outKey === 'png' || outKey === 'jpg' || outKey === 'txt')) {
+      const pdfjs = await PDFJS();
+      const scale = num('doc-dpi') || 2;
+      const allText = [];
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i];
+        mark('doc', i, '解析中', '', .2);
+        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        const texts = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          if (outKey === 'txt') {
+            const tc = await page.getTextContent();
+            let lastY = null, line = '', lines = [];
+            tc.items.forEach(it => {
+              if (lastY !== null && Math.abs(it.transform[5] - lastY) > 2) { lines.push(line); line = ''; }
+              line += it.str; lastY = it.transform[5];
+            });
+            if (line) lines.push(line);
+            texts.push(`--- 第 ${p} 页 ---\n` + lines.join('\n'));
+          } else {
+            const vp = page.getViewport({ scale });
+            const cv = document.createElement('canvas');
+            cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+            const ctx = cv.getContext('2d');
+            if (outKey === 'jpg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const blob = await new Promise(r => cv.toBlob(r, 'image/' + (outKey === 'jpg' ? 'jpeg' : 'png'), .92));
+            out.push({ name: `${baseName(f.name)}-p${p}.` + (outKey === 'jpg' ? 'jpg' : 'png'), blob });
+          }
+          mark('doc', i, `${p}/${pdf.numPages} 页`, '', p / pdf.numPages);
+        }
+        if (outKey === 'txt') {
+          const body = texts.join('\n\n');
+          if ($('#f-doc-onetxt')?.checked) allText.push(body);
+          else out.push({ name: baseName(f.name) + '.txt', blob: new Blob([body], { type: 'text/plain;charset=utf-8' }) });
+        }
+        mark('doc', i, '完成 ✓', 'done', 1);
+      }
+      if (allText.length) out.push({ name: '提取文本.txt', blob: new Blob([allText.join('\n\n')], { type: 'text/plain;charset=utf-8' }) });
+    } else if (inKey === 'image' && outKey === 'pdf') {
+      const { PDFDocument } = await PDFLIB();
+      const doc = await PDFDocument.create();
+      const a4 = val('doc-page') === 'a4';
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('doc', i, '排版中', '', (i + 1) / st.files.length);
+        let img;
+        if (/png$/i.test(f.name)) img = await doc.embedPng(new Uint8Array(await f.arrayBuffer()));
+        else if (/jpe?g$/i.test(f.name)) img = await doc.embedJpg(new Uint8Array(await f.arrayBuffer()));
+        else {
+          const src = await decodeImage(f);
+          const cv = document.createElement('canvas');
+          cv.width = src.width || 1024; cv.height = src.height || 1024;
+          const c2 = cv.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, cv.width, cv.height);
+          c2.drawImage(src, 0, 0);
+          const jb = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+          img = await doc.embedJpg(new Uint8Array(await jb.arrayBuffer()));
+        }
+        if (a4) {
+          const page = doc.addPage([595.28, 841.89]);
+          const k = Math.min(555 / img.width, 800 / img.height, 1);
+          const w = img.width * k, h = img.height * k;
+          page.drawImage(img, { x: (595.28 - w) / 2, y: (841.89 - h) / 2, width: w, height: h });
+        } else {
+          const page = doc.addPage([img.width, img.height]);
+          page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+        }
+        mark('doc', i, '已排入', 'done', 1);
+      }
+      out.push({ name: (val('doc-name') || '图片合集') + '.pdf', blob: new Blob([await doc.save()], { type: 'application/pdf' }) });
+    } else if (inKey === 'docx') {
+      await loadScript(CDN.mammoth);
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('doc', i, '解析中', '', .5);
+        const buf = await f.arrayBuffer();
+        if (outKey === 'html') {
+          const r = await window.mammoth.convertToHtml({ arrayBuffer: buf });
+          const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${baseName(f.name)}</title>
+<style>body{max-width:760px;margin:40px auto;padding:0 20px;font:16px/1.75 -apple-system,"PingFang SC",sans-serif;color:#1a1a1a}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 10px}</style></head><body>${r.value}</body></html>`;
+          out.push({ name: baseName(f.name) + '.html', blob: new Blob([html], { type: 'text/html;charset=utf-8' }) });
+        } else {
+          const r = await window.mammoth.extractRawText({ arrayBuffer: buf });
+          out.push({ name: baseName(f.name) + '.txt', blob: new Blob([r.value], { type: 'text/plain;charset=utf-8' }) });
+        }
+        mark('doc', i, '完成 ✓', 'done', 1);
+      }
+    } else if (inKey === 'md') {
+      const m = await loadMod('marked', CDN.marked);
+      const md = m.marked || (m.default && m.default.marked);
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('doc', i, '渲染中', '', .6);
+        const txt = await f.text();
+        const body = md.parse ? md.parse(txt) : md(txt);
+        const standalone = $('#f-doc-standalone')?.checked;
+        const html = !standalone ? body : `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${baseName(f.name)}</title>
+<style>body{max-width:760px;margin:40px auto;padding:0 20px;font:16px/1.8 -apple-system,"PingFang SC",sans-serif;color:#1a1a1a}
+pre{background:#f6f5f2;padding:14px;border-radius:10px;overflow:auto}code{font-family:ui-monospace,Menlo,monospace;font-size:13.5px}
+blockquote{border-left:3px solid #ff4a22;margin:0;padding-left:14px;color:#555}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 10px}</style></head><body>${body}</body></html>`;
+        out.push({ name: baseName(f.name) + '.html', blob: new Blob([html], { type: 'text/html;charset=utf-8' }) });
+        mark('doc', i, '完成 ✓', 'done', 1);
+      }
+    } else if (inKey === 'csv') {
+      const asHeader = $('#f-doc-header')?.checked;
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('doc', i, '转换中', '', .5);
+        const rows = parseCSV(await f.text());
+        let data;
+        if (asHeader) {
+          const head = rows.shift() || [];
+          data = rows.map(r => Object.fromEntries(head.map((h, j) => [h || 'col' + (j + 1), r[j] ?? ''])));
+        } else data = rows;
+        out.push({ name: baseName(f.name) + '.json', blob: new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }) });
+        mark('doc', i, '完成 ✓', 'done', 1);
+      }
+    } else if (inKey === 'json') {
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('doc', i, '转换中', '', .5);
+        let data = JSON.parse(await f.text());
+        if (!Array.isArray(data)) data = [data];
+        const keys = Array.from(new Set(data.flatMap(o => Object.keys(o || {}))));
+        const rows = [keys, ...data.map(o => keys.map(k => {
+          let v = o?.[k];
+          if (v && typeof v === 'object') v = JSON.stringify(v);
+          return v ?? '';
+        }))];
+        out.push({ name: baseName(f.name) + '.csv', blob: new Blob(['\uFEFF' + csvFromRows(rows)], { type: 'text/csv;charset=utf-8' }) });
+        mark('doc', i, '完成 ✓', 'done', 1);
+      }
+    } else if (inKey === 'xlsx') {
+      await loadScript(CDN.xlsx);
+      const XLSX = window.XLSX;
+      const allSheets = $('#f-doc-sheet')?.checked;
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('doc', i, '解析中', '', .4);
+        const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+        const sheets = allSheets ? wb.SheetNames : [wb.SheetNames[0]];
+        sheets.forEach(sn => {
+          const ws = wb.Sheets[sn];
+          const suffix = sheets.length > 1 ? '-' + sn : '';
+          if (outKey === 'json') {
+            const arr = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            out.push({ name: `${baseName(f.name)}${suffix}.json`, blob: new Blob([JSON.stringify(arr, null, 2)], { type: 'application/json' }) });
+          } else {
+            out.push({ name: `${baseName(f.name)}${suffix}.csv`, blob: new Blob(['\uFEFF' + XLSX.utils.sheet_to_csv(ws)], { type: 'text/csv;charset=utf-8' }) });
+          }
+        });
+        mark('doc', i, '完成 ✓', 'done', 1);
+      }
+    }
+  } catch (e) {
+    veil(false); toast('处理失败：' + e.message, 'err');
+  }
+  btn.disabled = false;
+  if (out.length) { showOut('doc', out); toast('已生成 ' + out.length + ' 个文件', 'ok'); }
+};
+
+/* ============================================================
+   压缩包
+   ============================================================ */
+wireDrop('zip');
+$('#zip-in').onchange = () => {
+  const v = $('#zip-in').value;
+  const input = $('#file-zip');
+  input.accept = ({ auto: '.zip,.tar,.gz,.tgz', zip: '.zip', tar: '.tar', gz: '.gz', tgz: '.tgz', any: '*/*' })[v];
+  $('#zip-drop-title').textContent = v === 'any' ? '选择要打包的文件' : '选择压缩包';
+  $('#zip-drop-hint').textContent = v === 'any' ? '可多选，全部压进一个包' : '.zip · .tar · .gz · .tgz';
+  if (v === 'any') $('#zip-out').value = 'zip';
+};
+/* 极简 ustar 打包（fflate 只能解 tar，不能生成） */
+function tarMake(files) {
+  const enc = new TextEncoder(), parts = [];
+  const oct = (n, len) => n.toString(8).padStart(len - 1, '0') + '\0';
+  for (const name of Object.keys(files)) {
+    const data = files[name];
+    const hdr = new Uint8Array(512);
+    hdr.set(enc.encode(name.slice(-100)), 0);
+    hdr.set(enc.encode(oct(0o644, 8)), 100);
+    hdr.set(enc.encode(oct(0, 8)), 108);
+    hdr.set(enc.encode(oct(0, 8)), 116);
+    hdr.set(enc.encode(oct(data.length, 12)), 124);
+    hdr.set(enc.encode(oct(Math.floor(Date.now() / 1000), 12)), 136);
+    hdr[156] = 0x30;
+    hdr.set(enc.encode('ustar'), 257);
+    hdr.set(enc.encode('00'), 263);
+    for (let i = 148; i < 156; i++) hdr[i] = 0x20;
+    let sum = 0; for (let i = 0; i < 512; i++) sum += hdr[i];
+    hdr.set(enc.encode(sum.toString(8).padStart(6, '0') + '\0 '), 148);
+    parts.push(hdr, data);
+    const pad = (512 - (data.length % 512)) % 512;
+    if (pad) parts.push(new Uint8Array(pad));
+  }
+  parts.push(new Uint8Array(1024));
+  const total = parts.reduce((a, b) => a + b.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
+}
+const MIME_MAP = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', txt: 'text/plain;charset=utf-8', json: 'application/json', csv: 'text/csv;charset=utf-8', html: 'text/html;charset=utf-8', mp3: 'audio/mpeg', mp4: 'video/mp4', wav: 'audio/wav', zip: 'application/zip' };
+const mimeOf = n => MIME_MAP[extOf(n)] || 'application/octet-stream';
+
+$('#run-zip').onclick = async () => {
+  const st = q('zip'), outMode = $('#zip-out').value, out = [];
+  const btn = $('#run-zip'); btn.disabled = true;
+  try {
+    const fflate = await loadMod('fflate', CDN.fflate);
+    if (outMode === 'unpack') {
+      const keep = val('f-zip-keep');
+      for (let i = 0; i < st.files.length; i++) {
+        const f = st.files[i]; mark('zip', i, '解压中', '', .4);
+        const buf = new Uint8Array(await f.arrayBuffer());
+        const low = f.name.toLowerCase();
+        let entries = {};
+        try {
+          if (/\.tar\.gz$|\.tgz$/.test(low)) entries = fflate.untarSync(fflate.gunzipSync(buf));
+          else if (/\.tar$/.test(low)) entries = fflate.untarSync(buf);
+          else if (/\.gz$/.test(low)) entries = { [baseName(f.name)]: fflate.gunzipSync(buf) };
+          else entries = fflate.unzipSync(buf);
+        } catch (e) { throw new Error('解压失败：包可能加密或已损坏'); }
+        const names = Object.keys(entries).filter(n => !n.endsWith('/'));
+        names.forEach(n => {
+          const name = keep ? n : n.split('/').pop();
+          out.push({ name, blob: new Blob([entries[n]], { type: mimeOf(n) }) });
+        });
+        mark('zip', i, names.length + ' 个文件 ✓', 'done', 1);
+        if (!names.length) toast(f.name + ' 是空包', 'err');
+      }
+    } else {
+      const level = val('f-zip-level') ? num('zip-level') : 6;
+      const files = {};
+      for (const f of st.files) {
+        let n = f.name, k = 1;
+        while (files[n]) n = baseName(f.name) + '(' + (k++) + ').' + extOf(f.name);
+        files[n] = new Uint8Array(await f.arrayBuffer());
+      }
+      veil(true, outMode === 'zip' ? '正在打包 ZIP' : '正在打包 TAR.GZ', st.files.length + ' 个文件');
+      const nm = (val('f-zip-name') ? val('zip-name') : 'ztool-打包') || 'ztool-打包';
+      let blob, name;
+      if (outMode === 'zip') { blob = new Blob([fflate.zipSync(files, { level })], { type: 'application/zip' }); name = nm + '.zip'; }
+      else { blob = new Blob([fflate.gzipSync(tarMake(files), { level })], { type: 'application/gzip' }); name = nm + '.tar.gz'; }
+      veil(false);
+      out.push({ name, blob });
+      st.files.forEach((f, i) => mark('zip', i, '已打包', 'done', 1));
+    }
+  } catch (e) { veil(false); toast(e.message, 'err'); }
+  btn.disabled = false;
+  if (out.length) { showOut('zip', out); toast('完成，共 ' + out.length + ' 个文件', 'ok'); }
+};
+
+/* ============================================================
+   编码
+   ============================================================ */
+const b64FromBytes = bytes => {
+  let s = ''; const C = 0x8000;
+  for (let i = 0; i < bytes.length; i += C) s += String.fromCharCode.apply(null, bytes.subarray(i, i + C));
+  return btoa(s);
+};
+const bytesFromB64 = str => {
+  const bin = atob(str.replace(/\s/g, ''));
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+};
+const hexOf = (bytes, upper) => {
+  const h = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  return upper ? h.toUpperCase() : h;
+};
+const wrap76 = s => s.replace(/(.{76})/g, '$1\n').trim();
+const normB64 = s => s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s/g, '').replace(/=+$/, '') + '='.repeat((4 - s.replace(/\s/g, '').replace(/=+$/, '').length % 4) % 4);
+
+$('#code-in').onchange = () => {
+  const isFile = $('#code-in').value === 'file';
+  $('#code-text').hidden = isFile;
+  $('#code-fileblock').hidden = !isFile;
+};
+$('#code-clear').onclick = () => { $('#code-src').value = ''; $('#code-dst').value = ''; };
+$('#code-copy').onclick = async () => {
+  const t = $('#code-dst').value; if (!t) return toast('还没有结果', 'err');
+  try { await navigator.clipboard.writeText(t); toast('已复制', 'ok'); }
+  catch (e) { $('#code-dst').select(); toast('请长按选择复制', ''); }
+};
+$('#code-run').onclick = async () => {
+  const src = $('#code-src').value, out = $('#code-out').value;
+  const forceDecode = val('f-code-decode');
+  const wrap = val('f-code-wrap'), upper = val('f-code-upper');
+  try {
+    let decode = forceDecode;
+    const s = src.trim();
+    if (!forceDecode) {
+      if (out === 'b64' || out === 'b64url' || out === 'dataurl') decode = /^[A-Za-z0-9+/\s_-]+={0,2}$/.test(s) && s.replace(/\s/g, '').length % 4 === 0 && s.length > 8;
+      else if (out === 'hex') decode = /^[0-9a-f\s]+$/i.test(s) && s.replace(/\s/g, '').length % 2 === 0 && s.length > 1;
+      else if (out === 'url') decode = /%[0-9a-f]{2}/i.test(s);
+      else if (out === 'html') decode = /&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(s);
+    }
+    let res = '';
+    if (out === 'sha') {
+      if (!crypto.subtle) throw new Error('需要 https 环境才能计算哈希');
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src));
+      res = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } else if (out === 'jwt') {
+      const parts = s.split('.');
+      if (parts.length < 2) throw new Error('不是合法的 JWT');
+      const dec = x => JSON.parse(new TextDecoder().decode(bytesFromB64(normB64(x))));
+      res = JSON.stringify({ header: dec(parts[0]), payload: dec(parts[1]) }, null, 2);
+    } else if (out === 'b64' || out === 'b64url' || out === 'dataurl') {
+      if (decode) {
+        res = new TextDecoder().decode(bytesFromB64(normB64(s)));
+      } else {
+        res = b64FromBytes(new TextEncoder().encode(src));
+        if (out === 'b64url') res = res.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        else if (out === 'dataurl') res = 'data:text/plain;charset=utf-8;base64,' + res;
+        if (wrap && out === 'b64') res = wrap76(res);
+      }
+    } else if (out === 'hex') {
+      if (decode) {
+        const m = s.replace(/[^0-9a-f]/gi, '');
+        const arr = new Uint8Array(m.length / 2);
+        for (let i = 0; i < arr.length; i++) arr[i] = parseInt(m.substr(i * 2, 2), 16);
+        res = new TextDecoder().decode(arr);
+      } else {
+        const hx = Array.from(new TextEncoder().encode(src)).map(b => b.toString(16).padStart(2, '0')).join('');
+        res = upper ? hx.toUpperCase() : hx;
+      }
+    } else if (out === 'url') {
+      res = decode ? decodeURIComponent(src) : encodeURIComponent(src);
+    } else if (out === 'html') {
+      if (decode) { const t = document.createElement('textarea'); t.innerHTML = src; res = t.value; }
+      else res = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    $('#code-dst').value = res;
+  } catch (e) { toast('失败：' + e.message, 'err'); }
+};
+
+wireDrop('code');
+$('#run-code').onclick = async () => {
+  const f = q('code').files[0]; if (!f) return;
+  const out = $('#code-out').value;
+  mark('code', 0, '生成中', '', .4);
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const b64 = b64FromBytes(bytes);
+  const mime = f.type || mimeOf(f.name);
+  const dataurl = 'data:' + mime + ';base64,' + b64;
+  window.__b64cache = { b64, dataurl };
+  $('#code-fdst').value = (out === 'dataurl' ? dataurl : out === 'b64url' ? b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : b64);
+  mark('code', 0, sizeTxt(f.size) + ' ✓', 'done', 1);
+};
+$('#copy-b64').onclick = () => navigator.clipboard.writeText(window.__b64cache?.b64 || '').then(() => toast('已复制 Base64', 'ok'), () => toast('复制失败', 'err'));
+$('#copy-dataurl').onclick = () => navigator.clipboard.writeText(window.__b64cache?.dataurl || '').then(() => toast('已复制 Data URL', 'ok'), () => toast('复制失败', 'err'));
+
+/* ---------- 初始化 ---------- */
+['image', 'audio', 'video', 'doc', 'zip', 'code'].forEach(renderQueue);
+if (!window.isSecureContext) toast('当前不是 https 环境，哈希等功能可能受限', '');
+</script>
+</body>
+</html>
