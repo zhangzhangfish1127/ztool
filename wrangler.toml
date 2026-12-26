@@ -1,0 +1,27 @@
+name = "ztool"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# 静态资源：index.html 等由 Worker 托管，/api/* 先过 worker.js
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Workers AI：OCR / Whisper / 翻译（翻译默认走 glm-4.7-flash，失败回退 m2m100）
+[ai]
+binding = "AI"
+
+# 密钥不要写在这里，用命令注入（只对 Worker 生效，index.html 里看不到）：
+#   npx wrangler secret put AI_PASSWORD          必填，AI 接口口令
+#   npx wrangler secret put OPENROUTER_API_KEY   选填，填了才启用 OpenRouter
+#
+# 默认提供方与模型可在 [vars] 覆盖（可选）：
+# [vars]
+# AI_PROVIDER = "cf"                                   # cf | openrouter
+# MODEL_VISION = "@cf/meta/llama-3.2-11b-vision-instruct"
+# MODEL_ASR = "@cf/openai/whisper"
+# MODEL_TRANSLATE = "@cf/zai-org/glm-4.7-flash"        # 删掉这行 = 默认 glm，失败自动回退 m2m100
+# OPENROUTER_VISION_MODEL = "meta-llama/llama-4-scout:free"
+# OPENROUTER_TEXT_MODEL = "qwen/qwen3.6-plus:free"
