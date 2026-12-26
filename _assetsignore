@@ -1,0 +1,7 @@
+worker.js
+wrangler.toml
+.assetsignore
+_assetsignore
+README.md
+*.zip
+*.md
